@@ -25,6 +25,7 @@ st.set_page_config(
 
 BASE_DIR = Path(__file__).resolve().parent
 KNOWLEDGE_BASE_PATH = BASE_DIR / "data" / "cancer_knowledge_base.xlsx"
+UPLOAD_DIR = BASE_DIR / "data" / "uploads"
 
 COLUMN_ALIASES = {
     "patient_id": ["patient id", "patientid", "mrn", "record id", "case id", "id"],
@@ -294,6 +295,17 @@ def knowledge_matches(
     )
 
 
+def save_uploaded_pdf(uploaded_file: Any) -> Path:
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    safe_name = re.sub(r"[^\w.-]+", "_", Path(uploaded_file.name).name)
+    destination = UPLOAD_DIR / safe_name
+    if destination.exists():
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        destination = UPLOAD_DIR / f"{destination.stem}_{timestamp}{destination.suffix}"
+    destination.write_bytes(uploaded_file.getvalue())
+    return destination
+
+
 def analyze_records(records: list[dict[str, str]]) -> pd.DataFrame:
     knowledge = load_knowledge_base()
     analyzed = []
@@ -542,14 +554,21 @@ def main() -> None:
         with st.spinner("Extracting and analyzing patient records..."):
             records = []
             errors = []
+            saved_files = []
             for uploaded_file in uploaded_files:
                 try:
+                    saved_files.append(save_uploaded_pdf(uploaded_file))
                     records.extend(extract_pdf_records(uploaded_file))
                 except Exception as exc:
                     errors.append(f"{uploaded_file.name}: {exc}")
 
             if errors:
                 st.error("Some PDFs could not be processed:\n" + "\n".join(errors))
+            if saved_files:
+                st.success(
+                    "Uploaded PDFs saved to project folder:\n"
+                    + "\n".join(f"- {path.relative_to(BASE_DIR)}" for path in saved_files)
+                )
             if not records:
                 st.error(
                     "No patient records were found. Use clear labels such as "
