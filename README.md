@@ -1,4 +1,4 @@
-y# AI Cancer Screening Assistant
+# AI Cancer Screening Assistant
 
 A local Streamlit application for hospital patient-data triage. It processes PDF
 patient records, identifies cancer-risk indicators, ranks patients by treatment
